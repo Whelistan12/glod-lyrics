@@ -562,7 +562,7 @@ function drumTick(dt){
     if(l.f===undefined||snap){l.f=T;l.v=0;moving=true;continue}
     const x=l.f-T;if(Math.abs(x)<.05&&Math.abs(l.v)<.05){if(l.f!==T){l.f=T;moving=true}continue}
     const d=Math.min(Math.abs(i-a),10);
-    const w=S.free?26:Math.max(6.2,11.5-d*.55),z=S.free?1:.74;
+    const big=performance.now()<(drum.big||0);const w=S.free?26:big?9:Math.max(6.2,11.5-d*.55),z=S.free||big?1:.74;
     let n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;
     while(n--){const acc=-w*w*(l.f-T)-2*z*w*l.v;l.v+=acc*h;l.f+=l.v*h}
     moving=true;
@@ -607,6 +607,7 @@ function setActive(a){
     if(l.wel&&i!==a)l.wel.forEach(w=>{w.classList.remove('d','c')});
   });
   lyr.style.setProperty('--ay',(anchor()+(S.hgt?.[Math.max(0,a)]||0)/2)+'px');
+  if(prev>-2&&Math.abs(a-prev)>2)drum.big=performance.now()+1400;
   if(!S.free)place(prev===-2);
   if(S.playing&&a>=0&&prev!==-2&&!S.L[a]?.gap&&bassMode==='pulse')ring();
 }
