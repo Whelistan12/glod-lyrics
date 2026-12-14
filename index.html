@@ -557,16 +557,14 @@ function drumTick(dt){
   const T=drum.target,snap=drum.snap;drum.snap=false;
   let moving=drum.dirty;drum.dirty=false;
   const a=Math.max(0,S.a);
-  for(let i=0;i<L.length;i++){
-    const l=L[i];
-    if(l.f===undefined||snap){l.f=T;l.v=0;moving=true;continue}
-    const x=l.f-T;if(Math.abs(x)<.05&&Math.abs(l.v)<.05){if(l.f!==T){l.f=T;moving=true}continue}
-    const d=Math.min(Math.abs(i-a),10);
-    const big=performance.now()<(drum.big||0);const w=S.free?26:big?9:Math.max(6.2,11.5-d*.55),z=S.free||big?1:.74;
-    let n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;
-    while(n--){const acc=-w*w*(l.f-T)-2*z*w*l.v;l.v+=acc*h;l.f+=l.v*h}
+  /* one shared spring for the whole drum: lines keep their spacing and can never cross */
+  if(drum.f===undefined||snap){drum.f=T;drum.v=0;moving=true}
+  else if(Math.abs(drum.f-T)>.05||Math.abs(drum.v)>.05){
+    const w=S.free?24:6.5;let n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;
+    while(n--){const acc=-w*w*(drum.f-T)-2*w*drum.v;drum.v+=acc*h;drum.f+=drum.v*h}
     moving=true;
-  }
+  } else if(drum.f!==T){drum.f=T;moving=true}
+  for(const l of L)l.f=drum.f;
   if(!moving)return;
   const R=Math.max(300,wrap.clientHeight*.78),an=anchor(),lim=1.4;
   for(let i=0;i<L.length;i++){
@@ -576,9 +574,10 @@ function drumTick(dt){
     const th=s/R;
     if(Math.abs(th)>lim){if(!l.hid){el.style.visibility='hidden';l.hid=1}continue}
     if(l.hid){el.style.visibility='';l.hid=0}
-    const c=Math.cos(th),dy=an+(S.hgt[a]||0)/2+R*Math.sin(th)-(top+h/2);
-    const pop=S.plain?0:Math.max(0,1-Math.abs(s)/Math.max(40,h))*(innerWidth<=820?14:36);
-    el.style.transform=`translate3d(0,${dy.toFixed(1)}px,${(R*(c-1)+pop).toFixed(1)}px) rotateX(${(-th*57.2958).toFixed(2)}deg)`;
+    /* linear spacing keeps every gap intact; depth and tilt give the 3D curve */
+    const c=Math.cos(th),dy=an+(S.hgt[a]||0)/2+s-(top+h/2);
+    const pop=S.plain?0:Math.max(0,1-Math.abs(s)/Math.max(40,h))*(innerWidth<=820?6:12);
+    el.style.transform=`translate3d(0,${dy.toFixed(1)}px,${(R*.55*(c-1)+pop).toFixed(1)}px) rotateX(${(-th*40).toFixed(2)}deg)`;
     el.style.opacity=(S.plain?Math.max(0,c):Math.max(0,c)**1.6).toFixed(3);
   }
 }
